@@ -1,0 +1,8 @@
+{
+  "scraperAcquisition": "green",
+  "scraperQuality": "green",
+  "backendHealth": "green",
+  "backendPerformance": "green",
+  "frontendStability": "green",
+  "frontendConnectivity": "green"
+}

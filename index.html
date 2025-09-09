@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TBG System Health Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        
+        .header h1 {
+            color: white;
+            font-size: 2.5rem;
+            font-weight: 300;
+            margin-bottom: 0.5rem;
+        }
+        
+        .header .subtitle {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.1rem;
+        }
+        
+        .overall-status {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        
+        .overall-indicator {
+            display: inline-flex;
+            align-items: center;
+            background: white;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        
+        .overall-dot {
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            margin-right: 12px;
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .service-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        .service-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        .service-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .service-dot {
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            margin-right: 12px;
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3);
+        }
+        
+        .service-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #2d3748;
+        }
+        
+        .service-description {
+            color: #718096;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+        
+        .service-status {
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        
+        .green {
+            background-color: #48bb78;
+        }
+        
+        .red {
+            background-color: #f56565;
+        }
+        
+        .status-operational {
+            color: #48bb78;
+        }
+        
+        .status-emergency {
+            color: #f56565;
+        }
+        
+        .last-updated {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+            margin-top: 2rem;
+        }
+        
+        .error-message {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>TBG System Health Dashboard</h1>
+            <div class="subtitle">Real-time monitoring of critical system components</div>
+        </div>
+        
+        <div class="overall-status">
+            <div class="overall-indicator" id="overall-status">
+                <div class="overall-dot green" id="overall-dot"></div>
+                <span id="overall-text">All Systems Operational</span>
+            </div>
+        </div>
+        
+        <div id="error-container"></div>
+        <div id="dashboard" class="dashboard-grid"></div>
+        
+        <div class="last-updated" id="last-updated">
+            Last updated: <span id="update-time">Loading...</span>
+        </div>
+    </div>
+
+    <script>
+        const serviceConfig = {
+            scraperAcquisition: {
+                name: 'Data Acquisition',
+                description: 'Scraper pipeline collecting data from external sources',
+                category: 'Scraper',
+                emergency: true
+            },
+            scraperQuality: {
+                name: 'Data Quality',
+                description: 'Data validation and quality assurance checks',
+                category: 'Scraper',
+                emergency: false
+            },
+            backendHealth: {
+                name: 'Server Health',
+                description: 'Backend API server status and 5xx error monitoring',
+                category: 'Backend',
+                emergency: true
+            },
+            backendPerformance: {
+                name: 'Server Performance',
+                description: 'Response times and 504 timeout monitoring',
+                category: 'Backend',
+                emergency: true
+            },
+            frontendStability: {
+                name: 'Application Stability',
+                description: 'UI crash detection and application stability',
+                category: 'Frontend',
+                emergency: true
+            },
+            frontendConnectivity: {
+                name: 'Client Connectivity',
+                description: 'Network connectivity and data parsing failures',
+                category: 'Frontend',
+                emergency: true
+            }
+        };
+
+        async function fetchStatus() {
+            try {
+                const response = await fetch('/status.json');
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const statuses = await response.json();
+                renderDashboard(statuses);
+                updateOverallStatus(statuses);
+                updateTimestamp();
+                clearError();
+            } catch (error) {
+                showError(`Failed to fetch system status: ${error.message}`);
+                console.error('Dashboard fetch error:', error);
+            }
+        }
+
+        function renderDashboard(statuses) {
+            const dashboard = document.getElementById('dashboard');
+            dashboard.innerHTML = '';
+            
+            for (const [serviceKey, status] of Object.entries(statuses)) {
+                const config = serviceConfig[serviceKey];
+                if (!config) continue;
+                
+                const isOperational = status === 'green';
+                const statusText = isOperational ? 'Operational' : 
+                    (config.emergency ? '🚨 EMERGENCY' : '🕵️ Investigation Required');
+                
+                dashboard.innerHTML += `
+                    <div class="service-card">
+                        <div class="service-header">
+                            <div class="service-dot ${status}"></div>
+                            <div class="service-name">${config.name}</div>
+                        </div>
+                        <div class="service-description">${config.description}</div>
+                        <div class="service-status ${isOperational ? 'status-operational' : 'status-emergency'}">
+                            ${statusText}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function updateOverallStatus(statuses) {
+            const hasEmergency = Object.entries(statuses).some(([key, status]) => {
+                const config = serviceConfig[key];
+                return status === 'red' && config && config.emergency;
+            });
+            
+            const overallDot = document.getElementById('overall-dot');
+            const overallText = document.getElementById('overall-text');
+            
+            if (hasEmergency) {
+                overallDot.className = 'overall-dot red';
+                overallText.textContent = '🚨 SYSTEM EMERGENCY';
+            } else {
+                overallDot.className = 'overall-dot green';
+                overallText.textContent = 'All Systems Operational';
+            }
+        }
+
+        function updateTimestamp() {
+            const now = new Date();
+            document.getElementById('update-time').textContent = now.toLocaleString();
+        }
+
+        function showError(message) {
+            const errorContainer = document.getElementById('error-container');
+            errorContainer.innerHTML = `<div class="error-message">${message}</div>`;
+        }
+
+        function clearError() {
+            document.getElementById('error-container').innerHTML = '';
+        }
+
+        // Initial load
+        fetchStatus();
+        
+        // Auto-refresh every 30 seconds
+        setInterval(fetchStatus, 30000);
+    </script>
+</body>
+</html>

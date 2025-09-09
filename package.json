@@ -1,0 +1,21 @@
+{
+  "name": "tbg-health-dashboard",
+  "version": "1.0.0",
+  "description": "Lightweight health dashboard for TBG system monitoring",
+  "main": "index.html",
+  "scripts": {
+    "dev": "vercel dev",
+    "build": "echo 'Static site - no build needed'",
+    "deploy": "vercel --prod"
+  },
+  "keywords": [
+    "health-dashboard",
+    "monitoring",
+    "status-page"
+  ],
+  "author": "TBG Team",
+  "license": "MIT",
+  "devDependencies": {
+    "vercel": "^32.0.0"
+  }
+}
